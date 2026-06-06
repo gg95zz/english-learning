@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>AI英语小助手 · 零基础自学小程序</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: linear-gradient(145deg, #f0f7ff 0%, #e9f0fa 100%);
+            font-family: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', Roboto, 'Helvetica Neue', Helvetica, sans-serif;
+            padding: 16px 12px 24px;
+            min-height: 100vh;
+        }
+
+        /* 小程序风格容器 */
+        .app-container {
+            max-width: 550px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(2px);
+            border-radius: 48px 48px 36px 36px;
+            box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.25), 0 2px 6px rgba(0, 0, 0, 0.02);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 32px);
+            max-height: 780px;
+            transition: all 0.2s ease;
+        }
+
+        /* 头部区域 */
+        .header {
+            background: #ffffffdd;
+            backdrop-filter: blur(20px);
+            background: linear-gradient(135deg, #1e3c72 0%, #2b4c7c 100%);
+            padding: 20px 20px 14px;
+            color: white;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .header h1 span {
+            background: #ffdd77;
+            color: #1e3c72;
+            font-size: 0.9rem;
+            padding: 2px 10px;
+            border-radius: 40px;
+            font-weight: 500;
+        }
+        .sub {
+            font-size: 0.75rem;
+            opacity: 0.9;
+            margin-top: 6px;
+            display: flex;
+            gap: 12px;
+        }
+
+        /* 主体内容 聊天区 + 侧边栏自适应 (移动端折叠为下方) */
+        .main-flex {
+            flex: 1;
+            display: flex;
+            flex-direction: row;
+            overflow: hidden;
+        }
+
+        /* 聊天区域 */
+        .chat-area {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+            background: #fefefe;
+            overflow: hidden;
+        }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 18px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            scroll-behavior: smooth;
+        }
+
+        /* 消息气泡 */
+        .message {
+            display: flex;
+            gap: 10px;
+            max-width: 92%;
+            animation: fadeUp 0.2s ease;
+        }
+        .user-message {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+        .ai-message {
+            align-self: flex-start;
+        }
+        .bubble {
+            padding: 12px 16px;
+            border-radius: 26px;
+            line-height: 1.45;
+            font-size: 0.95rem;
+            word-break: break-word;
+            box-shadow: 0 1px 1px rgba(0,0,0,0.05);
+        }
+        .user-message .bubble {
+            background: #2b4c7c;
+            color: white;
+            border-bottom-right-radius: 6px;
+        }
+        .ai-message .bubble {
+            background: #f1f3f7;
+            color: #1a2a3a;
+            border-bottom-left-radius: 6px;
+        }
+        .avatar {
+            width: 32px;
+            height: 32px;
+            background: #cbdbe6;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+        .user-message .avatar {
+            background: #ffb74d;
+        }
+        .speak-btn {
+            background: transparent;
+            border: none;
+            font-size: 1.1rem;
+            margin-left: 8px;
+            cursor: pointer;
+            opacity: 0.6;
+            transition: 0.1s;
+            vertical-align: middle;
+        }
+        .speak-btn:hover {
+            opacity: 1;
+        }
+
+        /* 输入栏 */
+        .input-area {
+            background: white;
+            padding: 12px 16px 18px;
+            border-top: 1px solid #e9edf2;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .input-area input {
+            flex: 1;
+            border: 1px solid #dfe4ea;
+            border-radius: 40px;
+            padding: 12px 18px;
+            font-size: 1rem;
+            background: #fafcff;
+            outline: none;
+            transition: all 0.2s;
+        }
+        .input-area input:focus {
+            border-color: #2b4c7c;
+            box-shadow: 0 0 0 2px rgba(43,76,124,0.2);
+        }
+        .input-area button {
+            background: #2b4c7c;
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 40px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .input-area button:active {
+            transform: scale(0.96);
+            background: #1f3e64;
+        }
+
+        /* 右侧学习工具箱 */
+        .tools-panel {
+            width: 160px;
+            background: #f8fafd;
+            border-left: 1px solid #eef2f8;
+            padding: 16px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto;
+        }
+        .tool-card {
+            background: white;
+            border-radius: 24px;
+            padding: 12px 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.02);
+        }
+        .tool-card h4 {
+            font-size: 0.85rem;
+            color: #1e3c72;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            border-left: 3px solid #ffb74d;
+            padding-left: 8px;
+        }
+        .word-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .word-chip {
+            background: #eef2fa;
+            padding: 5px 12px;
+            border-radius: 30px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: #1f3a57;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+        .word-chip:active {
+            background: #d0dfef;
+        }
+        .phrase-item {
+            font-size: 0.75rem;
+            margin-bottom: 8px;
+            padding: 5px 0;
+            border-bottom: 1px dashed #e2e8f0;
+            cursor: pointer;
+            color: #2d4a6e;
+        }
+        .tiny-btn {
+            background: none;
+            border: none;
+            font-size: 0.7rem;
+            margin-left: 5px;
+            cursor: pointer;
+        }
+
+        /* 移动端响应式 */
+        @media (max-width: 550px) {
+            .main-flex {
+                flex-direction: column;
+            }
+            .tools-panel {
+                width: 100%;
+                flex-direction: row;
+                flex-wrap: wrap;
+                border-left: none;
+                border-top: 1px solid #eef2f8;
+                padding: 12px;
+                gap: 12px;
+                max-height: 140px;
+                overflow-x: auto;
+                flex-wrap: nowrap;
+                justify-content: flex-start;
+            }
+            .tool-card {
+                min-width: 140px;
+                flex-shrink: 0;
+            }
+            .word-list {
+                flex-wrap: nowrap;
+            }
+            .app-container {
+                height: calc(100vh - 20px);
+                max-height: none;
+            }
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+            padding: 8px 12px;
+            background: #f1f3f7;
+            border-radius: 20px;
+            width: fit-content;
+        }
+        .typing-indicator span {
+            width: 8px;
+            height: 8px;
+            background: #8a9bb0;
+            border-radius: 50%;
+            animation: pulse 1.2s infinite;
+        }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes pulse {
+            0%, 60%, 100% { transform: scale(0.8); opacity: 0.5; }
+            30% { transform: scale(1.2); opacity: 1; }
+        }
+        .error-msg {
+            color: #c03a2b;
+            font-size: 0.7rem;
+            margin-top: 4px;
+        }
+        footer {
+            text-align: center;
+            font-size: 0.65rem;
+            color: #7c8b9c;
+            padding: 8px;
+            background: #fefefe;
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="header">
+        <h1>🧠 AI英语小助手 <span>零基础·小白友好</span></h1>
+        <div class="sub">🤖 智能对话 · 语法纠错 · 翻译 · 单词学习</div>
+    </div>
+
+    <div class="main-flex">
+        <!-- 聊天区域 -->
+        <div class="chat-area">
+            <div class="messages" id="chatMessages">
+                <!-- 动态消息 -->
+                <div class="message ai-message">
+                    <div class="avatar">🤖</div>
+                    <div class="bubble">👋 嗨！我是你的AI英语老师～ 可以随时和我英文聊天、问单词、翻译句子，我会帮你纠正语法错误！试试说 “Hello” 或者问“苹果英语怎么说？”✨</div>
+                </div>
+            </div>
+            <div class="input-area">
+                <input type="text" id="userInput" placeholder="输入英语 / 中文 / 求助..." autocomplete="off">
+                <button id="sendBtn">➤ 发送</button>
+            </div>
+        </div>
+
+        <!-- 右侧学习工具箱: 单词卡片+高频句+小技巧 -->
+        <div class="tools-panel">
+            <div class="tool-card">
+                <h4>📘 今日基础词</h4>
+                <div class="word-list">
+                    <div class="word-chip" data-word="apple">🍎 apple</div>
+                    <div class="word-chip" data-word="happy">😊 happy</div>
+                    <div class="word-chip" data-word="teacher">👩‍🏫 teacher</div>
+                    <div class="word-chip" data-word="run">🏃 run</div>
+                    <div class="word-chip" data-word="beautiful">🌸 beautiful</div>
+                </div>
+                <div style="font-size: 10px; margin-top: 8px; color: gray;">✨ 点击单词学用法</div>
+            </div>
+            <div class="tool-card">
+                <h4>💬 常用口语</h4>
+                <div class="phrase-item" data-phrase="How are you?">👋 How are you?</div>
+                <div class="phrase-item" data-phrase="What's your name?">📛 What's your name?</div>
+                <div class="phrase-item" data-phrase="I like learning English.">❤️ I like learning English.</div>
+                <div class="phrase-item" data-phrase="Can you help me?">🆘 Can you help me?</div>
+            </div>
+            <div class="tool-card">
+                <h4>🧩 小技巧</h4>
+                <div style="font-size: 0.7rem; line-height: 1.3;">✔️ “帮我写:I love cats”<br>✔️ “纠正:He go to school”<br>✔️ “翻译苹果”</div>
+            </div>
+        </div>
+    </div>
+    <footer>🔊 点击喇叭按钮可听发音 | AI教学引擎 · 智能反馈</footer>
+</div>
+
+<script>
+    // ------------------- 智能AI响应引擎 (零基础友好 规则+教学意图) -------------------
+    // 模拟智能分析：处理翻译、语法纠错、单词解释、日常对话、鼓励学习
+    const chatMessages = document.getElementById('chatMessages');
+    const userInput = document.getElementById('userInput');
+    const sendBtn = document.getElementById('sendBtn');
+
+    let isTyping = false;
+
+    // 辅助函数: 滚动到底部
+    function scrollToBottom() {
+        const container = document.querySelector('.messages');
+        if (container) container.scrollTop = container.scrollHeight;
+    }
+
+    // 添加消息到界面
+    function addMessage(role, text, extraSpeakText = null) {
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${role === 'user' ? 'user-message' : 'ai-message'}`;
+        const avatarSpan = document.createElement('div');
+        avatarSpan.className = 'avatar';
+        avatarSpan.innerText = role === 'user' ? '🧑' : '🤖';
+        const bubbleDiv = document.createElement('div');
+        bubbleDiv.className = 'bubble';
+
+        // 内容 + 可选的朗读按钮（AI的消息展示朗读按钮）
+        const contentSpan = document.createElement('span');
+        contentSpan.innerText = text;
+        bubbleDiv.appendChild(contentSpan);
+
+        if (role === 'ai') {
+            const speakBtn = document.createElement('button');
+            speakBtn.className = 'speak-btn';
+            speakBtn.innerHTML = '🔊';
+            speakBtn.title = '朗读此句';
+            speakBtn.onclick = (e) => {
+                e.stopPropagation();
+                const speakText = extraSpeakText || text;
+                speak(speakText);
+            };
+            bubbleDiv.appendChild(speakBtn);
+        }
+        messageDiv.appendChild(avatarSpan);
+        messageDiv.appendChild(bubbleDiv);
+        chatMessages.appendChild(messageDiv);
+        scrollToBottom();
+    }
+
+    // 显示"AI正在输入"效果
+    function showTyping() {
+        if (isTyping) return;
+        isTyping = true;
+        const typingDiv = document.createElement('div');
+        typingDiv.className = 'message ai-message';
+        typingDiv.id = 'typingIndicator';
+        typingDiv.innerHTML = `<div class="avatar">🤖</div><div class="typing-indicator"><span></span><span></span><span></span></div>`;
+        chatMessages.appendChild(typingDiv);
+        scrollToBottom();
+    }
+
+    function hideTyping() {
+        const indicator = document.getElementById('typingIndicator');
+        if (indicator) indicator.remove();
+        isTyping = false;
+    }
+
+    // 语音合成 (浏览器原生)
+    function speak(text) {
+        if (!window.speechSynthesis) {
+            console.warn("当前浏览器不支持语音合成");
+            return;
+        }
+        // 清理英文数字符号 保持友好
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'en-US';
+        utterance.rate = 0.9;
+        utterance.pitch = 1.0;
+        window.speechSynthesis.cancel(); // 避免重叠
+        window.speechSynthesis.speak(utterance);
+    }
+
+    // ========== 智能回复核心 ==========
+    // 处理用户输入，返回AI回复文本
+    function generateAIResponse(userMsg) {
+        let msg = userMsg.trim().toLowerCase();
+        const originalMsg = userMsg.trim();
+
+        // 1. 翻译类 (中译英 / 英译中)
+        if (msg.startsWith('翻译') || msg.includes('翻译') || msg.startsWith('英文怎么说') || msg.includes('是什么意思')) {
+            let translateTarget = originalMsg.replace(/翻译|英文怎么说|是什么意思|中文意思/g, '').trim();
+            if (translateTarget === "") {
+                return "请告诉我需要翻译的内容，比如“翻译苹果”或“hello 是什么意思”。📖";
+            }
+            // 简单判断是否包含中文 (中->英)
+            const isChinese = /[\u4e00-\u9fa5]/.test(translateTarget);
+            if (isChinese) {
+                // 简单词汇映射库 (扩充常用零基础)
+                const dict = {
+                    "苹果": "apple", "快乐": "happy", "老师": "teacher", "跑": "run", "美丽": "beautiful",
+                    "你好": "hello", "世界": "world", "猫": "cat", "狗": "dog", "爱": "love", "家": "home",
+                    "学习": "study", "英语": "English", "朋友": "friend", "天气": "weather", "谢谢": "thank you"
+                };
+                let targetWord = translateTarget;
+                let translation = dict[targetWord];
+                if (translation) {
+                    return `“${targetWord}” 的英文是 “${translation}”。🔊 点击小喇叭跟读练习～ 例句: I like ${translation}.`;
+                } else {
+                    return `我查到 “${translateTarget}” 可能是个生词。你可以尝试用 “翻译 + 单词” 提问，或者描述情景，我来帮你造句！✨`;
+                }
+            } else {
+                // 英译中 (简单匹配几个)
+                const engToCn = {
+                    "apple": "苹果", "happy": "快乐的", "teacher": "老师", "run": "跑步", "beautiful": "美丽的",
+                    "hello": "你好", "world": "世界", "cat": "猫", "love": "爱", "study": "学习"
+                };
+                let word = translateTarget.toLowerCase();
+                if (engToCn[word]) {
+                    return `“${word}” 的中文意思是 “${engToCn[word]}”。很棒！要继续积累词汇哦～🎯`;
+                } else {
+                    return `“${word}” 可能是个新单词，试试看单独输入 “翻译 apple” 这样的格式，我会努力教你更多！📚`;
+                }
+            }
+        }
+
+        // 2. 语法纠错 (简单规则 + 常见错误)
+        const grammarPatterns = [
+            { pattern: /\b(go|run|like|eat|play)\s+to\s+(\w+ed)?\b/i, correction: "动词用法可能需要调整。例如“go to school”正确，但注意时态。你能再试试正确句子吗？" },
+            { pattern: /he\s+go\s+to/i, correction: "❓ ‘He go to...’ 应该是 ‘He goes to...’ 或 ‘He went to...’，因为主语是第三人称单数。试试看: He goes to school." },
+            { pattern: /she\s+like\s/i, correction: "主语 she 后面动词要加s → ‘She likes...’，非常好学！再试试: She likes apples." },
+            { pattern: /i\s+is\b/i, correction: "‘I is’ 不对哦，应该是 ‘I am’。 例如: I am a student." },
+            { pattern: /you\s+was\b/i, correction: "‘You was’ 应该为 ‘You were’。 过去时: You were happy." },
+            { pattern: /(?:.+?)\s+goed\b/i, correction: "‘goed’ 不正确，过去式是 ‘went’。 例如: I went home yesterday." }
+        ];
+        for (let p of grammarPatterns) {
+            if (p.pattern.test(msg)) {
+                return `🔍 语法小提示：${p.correction} 继续加油！✏️`;
+            }
+        }
+
+        // 额外拼写纠错 (常见错误)
+        const spellCheck = {
+            "accomodate": "accommodate", "recieve": "receive", "beleive": "believe", "occured": "occurred",
+            "untill": "until", "wensday": "Wednesday", "thier": "their", "aple": "apple", "hapy": "happy"
+        };
+        for (let [wrong, correct] of Object.entries(spellCheck)) {
+            if (msg.includes(wrong)) {
+                return `💡 单词 “${wrong}” 的正确拼写是 “${correct}”。拼写是英语基础，为你点赞！👍 要多写几遍哦。`;
+            }
+        }
+
+        // 3. 问候/寒暄
+        if (/^(hi|hello|hey|hola|你好|在吗|嗨)$/i.test(msg)) {
+            return "Hello! 👋 Nice to meet you! 今天想学什么？ 我可以教你问候语、数字，或者聊聊天～ 试试说 'How are you?'";
+        }
+        if (msg.includes('how are you')) {
+            return "I'm great, thank you! 😊 作为AI老师，我时刻准备教你英语！你也可以告诉我你今天的心情，比如 'I am happy'.";
+        }
+        if (msg.includes('thank')) {
+            return "You're welcome! 乐于帮助～ 有任何英语问题，只管问我。🎈";
+        }
+        
+        // 4. 请求造句/例句
+        if (msg.startsWith('帮我写') || msg.includes('造句') || msg.includes('写句子')) {
+            let keyword = originalMsg.replace(/帮我写|造句|写句子|用/gi, '').trim();
+            if (keyword.length < 1) keyword = "happy";
+            return `好的！用“${keyword}”造句：\n🌟 “I feel ${keyword} today!” 或者 “This is a ${keyword} day.” 你也可尝试自己造一个句子，我来帮你看看对不对～`;
+        }
+        
+        // 5. 单词学习 (询问单词意思 / 用法)
+        if (msg.match(/什么是|意思|解释|用法/) || (msg.split(' ').length === 1 && /^[a-z]+$/i.test(msg) && msg.length > 2)) {
+            let word = originalMsg.toLowerCase().replace(/什么意思|什么是|解释|单词|用法/g, '').trim();
+            if (word === "") word = originalMsg.trim();
+            const quickDef = {
+                "apple": "🍎 苹果。例句: I eat an apple every day.",
+                "happy": "😊 快乐的。例句: She is happy.",
+                "run": "🏃 跑。例句: I run every morning.",
+                "beautiful": "🌸 美丽的。例句: You are beautiful.",
+                "teacher": "👩‍🏫 老师。例句: My teacher is nice.",
+                "cat": "🐱 猫。例句: The cat sleeps.",
+                "dog": "🐶 狗。例句: I have a dog.",
+                "love": "❤️ 爱。例句: I love learning.",
+                "study": "📚 学习。例句: Let's study English."
+            };
+            if (quickDef[word]) return `单词 “${word}” → ${quickDef[word]} 要记得跟读发音哦🎧。`;
+            return `“${word}” 是个好单词！零基础可以先掌握基础100词。我可以帮你造句或者提供例句，要不要试试“帮我写 ${word}”? ✨`;
+        }
+
+        // 6. 对话练习 & 自然交流
+        if (msg.includes('my name is')) {
+            let nameMatch = originalMsg.match(/my name is (\w+)/i);
+            let userName = nameMatch ? nameMatch[1] : "friend";
+            return `Nice to meet you, ${userName}! 🎉 我是AI英语助手。我们可以聊聊爱好、食物，或者学习简单的自我介绍。你能试着说 “I am from China.” 吗？`;
+        }
+        if (msg.includes('i like') || msg.includes('我喜欢')) {
+            return "Great! 表达喜欢很重要！ 你可以继续： “I like reading books.” 试着扩展句子，我也可以帮你纠正语法～ 🎨";
+        }
+        if (msg.includes('what is') || msg.includes('what’s')) {
+            return "问 'What is...' 很棒！举例: 'What is your favorite color?' 想知道哪个单词的意思可以直接输入“翻译+单词”哦。";
+        }
+
+        // 7. 鼓励零基础 & 随机学习建议
+        if (msg.includes('不会') || msg.includes('难') || msg.includes('放弃') || msg.includes('好难')) {
+            return "别担心！🌱 学英语就像学走路，慢慢来。每天学3个单词，读一次，你就会进步！我们一起加油！试试点右侧的单词卡片～";
+        }
+        
+        // 8. 通用教学回应 (保留趣味随机)
+        const commonTips = [
+            "太棒了！你正在练习英语！试试说 'Can you help me practice?' 我会提供更多对话。📝",
+            "很好！零基础要多开口。你试着把刚才的话用英文再说一次吗？我会帮你优化～",
+            "🎯 你能提出这个问题说明有好奇心！让我们学一个高频表达：'What's this?' 用来问“这是什么”。",
+            "✨ 建议: 每天看一个英文动画短句。试试说 'I want to learn more'，我会教你新单词。"
+        ];
+        if (msg.length > 0) {
+            return commonTips[Math.floor(Math.random() * commonTips.length)] + " 也可以直接点击右侧词汇或常用口语快速学习！";
+        }
+        
+        return "继续输入英文或者中文提问吧！✨ 比如“翻译苹果”，“纠正 He go to school”，或者 “Hi” 开始聊天～";
+    }
+
+    // 处理用户发送的消息
+    async function handleSend() {
+        let text = userInput.value.trim();
+        if (text === "") return;
+        // 添加用户消息
+        addMessage('user', text);
+        userInput.value = '';
+        // 模拟AI打字思考
+        showTyping();
+        setTimeout(() => {
+            hideTyping();
+            const aiReply = generateAIResponse(text);
+            addMessage('ai', aiReply);
+            // 可选择自动朗读回复? 不自动朗读避免打扰，但用户可以点喇叭
+            // 附加：如果用户明确要求“读一下”，自动朗读
+            if (text.includes('读一下') || text.includes('朗读') || text.includes('发音')) {
+                speak(aiReply.replace(/🔊.*/, '').replace(/[🔊🎧✨🌟📘💬🧩]/g, ''));
+            }
+        }, 600);
+    }
+
+    // 单词卡片点击事件: 学习单词
+    function setupQuickLearn() {
+        const wordChips = document.querySelectorAll('.word-chip');
+        wordChips.forEach(chip => {
+            chip.addEventListener('click', (e) => {
+                const word = chip.getAttribute('data-word') || chip.innerText.split(' ')[1];
+                const query = `解释 ${word}`;
+                userInput.value = `什么是 ${word}`;
+                handleSend();
+            });
+        });
+        const phraseItems = document.querySelectorAll('.phrase-item');
+        phraseItems.forEach(phrase => {
+            phrase.addEventListener('click', () => {
+                const phraseText = phrase.getAttribute('data-phrase') || phrase.innerText.trim();
+                userInput.value = `帮我写句子: ${phraseText} 怎么用？`;
+                handleSend();
+            });
+        });
+    }
+
+    // 监听发送按钮和回车
+    sendBtn.addEventListener('click', handleSend);
+    userInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') handleSend();
+    });
+
+    // 页面加载额外事件、预置欢迎语已经存在，无需额外
+    setupQuickLearn();
+
+    // 给所有的单词和短语添加默认title 同时使得语音可用，如果出现动态增加不需额外处理
+    // 针对已经存在的消息中朗读按钮已在添加消息时绑定
+    // 辅助给气泡样式调整
+    window.onload = () => {
+        scrollToBottom();
+    };
+</script>
+</body>
+</html>
